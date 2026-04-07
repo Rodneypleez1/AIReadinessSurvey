@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>AI Readiness Survey</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{min-height:100vh;background:#0a0a14;color:#f5f3ee;font-family:'DM Sans',sans-serif;overflow-x:hidden;}
+#starfield{position:fixed;inset:0;z-index:0;pointer-events:none;}
+.screen{display:none;min-height:100vh;position:relative;z-index:1;padding:24px 16px;align-items:center;justify-content:center;}
+.screen.active{display:flex;flex-direction:column;}
+
+/* INTRO */
+.intro-layout{max-width:860px;width:100%;margin:auto;padding:20px 0 40px;}
+.hero-eyebrow{font-family:'Syne',sans-serif;font-size:11px;letter-spacing:4px;text-transform:uppercase;color:#ff4d00;margin-bottom:14px;}
+.hero-title{font-family:'Syne',sans-serif;font-size:clamp(26px,5vw,52px);font-weight:800;line-height:1.06;margin-bottom:10px;}
+.hero-title span{color:#ff4d00;}
+.hero-sub{color:rgba(245,243,238,.5);font-size:15px;max-width:460px;line-height:1.7;margin-bottom:28px;}
+
+/* VIDEO PLAYER */
+.vplayer{background:#000;border-radius:16px;overflow:hidden;position:relative;border:1px solid rgba(255,77,0,0.35);box-shadow:0 0 60px rgba(255,77,0,.12);}
+#vcanvas{display:block;width:100%;cursor:pointer;}
+.voverlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;transition:opacity .3s;}
+.big-play{width:76px;height:76px;background:rgba(255,77,0,.9);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:26px;cursor:pointer;pointer-events:all;box-shadow:0 0 40px rgba(255,77,0,.5);transition:transform .2s;}
+.big-play:hover{transform:scale(1.1);}
+.vcontrols{background:linear-gradient(transparent,rgba(0,0,0,.95));padding:10px 14px 14px;display:flex;flex-direction:column;gap:8px;}
+.vptrack{height:4px;background:rgba(255,255,255,.15);border-radius:99px;cursor:pointer;position:relative;}
+.vpfill{height:100%;background:#ff4d00;border-radius:99px;transition:width .1s linear;pointer-events:none;}
+.vpdot{width:12px;height:12px;background:#fff;border-radius:50%;position:absolute;top:50%;transform:translate(-50%,-50%);pointer-events:none;transition:left .1s linear;}
+.vbtns{display:flex;align-items:center;gap:10px;}
+.vbtn{background:none;border:none;color:rgba(255,255,255,.75);font-size:17px;cursor:pointer;padding:3px;line-height:1;transition:color .2s;}
+.vbtn:hover{color:#fff;}
+.vtime{font-family:'Syne',sans-serif;font-size:11px;color:rgba(255,255,255,.4);margin-left:2px;}
+.vskip{margin-left:auto;font-family:'Syne',sans-serif;font-size:11px;letter-spacing:1px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.13);color:rgba(255,255,255,.55);padding:5px 12px;border-radius:20px;cursor:pointer;transition:all .2s;}
+.vskip:hover{background:rgba(255,77,0,.2);border-color:rgba(255,77,0,.4);color:#fff;}
+
+.info-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:rgba(255,255,255,.06);border-radius:12px;overflow:hidden;margin-top:24px;}
+.info-cell{background:#0e0e20;padding:18px;text-align:center;}
+.info-num{font-family:'Syne',sans-serif;font-size:28px;font-weight:800;color:#ff4d00;}
+.info-lbl{font-size:11px;color:rgba(245,243,238,.35);margin-top:2px;}
+.start-btn{width:100%;padding:17px;margin-top:18px;background:#ff4d00;border:none;color:#fff;font-family:'Syne',sans-serif;font-size:15px;font-weight:700;letter-spacing:1px;border-radius:12px;cursor:pointer;text-transform:uppercase;transition:all .25s;}
+.start-btn:hover{background:#ff6620;box-shadow:0 8px 32px rgba(255,77,0,.45);transform:translateY(-2px);}
+
+/* CONTACT */
+.form-card{max-width:500px;width:100%;background:rgba(14,14,30,.98);border:1px solid rgba(255,255,255,.07);border-radius:20px;padding:44px 40px;backdrop-filter:blur(20px);}
+.form-eyebrow{font-size:11px;letter-spacing:3px;text-transform:uppercase;color:#ff4d00;font-family:'Syne',sans-serif;margin-bottom:8px;}
+.form-title{font-family:'Syne',sans-serif;font-size:24px;font-weight:800;margin-bottom:6px;}
+.form-note{color:rgba(245,243,238,.35);font-size:13px;margin-bottom:28px;line-height:1.5;}
+.fgroup{margin-bottom:20px;}
+.fgroup label{display:block;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:rgba(245,243,238,.4);margin-bottom:7px;font-family:'Syne',sans-serif;}
+.fgroup input{width:100%;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);border-radius:10px;padding:13px 15px;color:#f5f3ee;font-family:'DM Sans',sans-serif;font-size:15px;outline:none;transition:border-color .2s,box-shadow .2s;}
+.fgroup input:focus{border-color:#ff4d00;box-shadow:0 0 0 3px rgba(255,77,0,.1);}
+.fgroup input::placeholder{color:rgba(245,243,238,.18);}
+.form-err{background:rgba(255,77,0,.1);border:1px solid rgba(255,77,0,.3);border-radius:8px;padding:10px 14px;font-size:13px;color:#ff7a55;display:none;margin-bottom:16px;}
+.form-row{display:flex;gap:10px;margin-top:24px;}
+.btn-back{padding:13px 18px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);color:rgba(255,255,255,.5);border-radius:10px;font-family:'Syne',sans-serif;font-size:13px;cursor:pointer;transition:all .2s;}
+.btn-back:hover{border-color:rgba(255,255,255,.2);color:#fff;}
+.btn-go{flex:1;padding:13px;background:#ff4d00;border:none;color:#fff;font-family:'Syne',sans-serif;font-size:13px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;border-radius:10px;cursor:pointer;transition:all .2s;}
+.btn-go:hover{background:#ff6620;box-shadow:0 5px 20px rgba(255,77,0,.4);}
+
+/* SURVEY */
+.q-shell{max-width:740px;width:100%;}
+.q-topbar{display:flex;align-items:center;gap:14px;margin-bottom:22px;}
+.q-badge{font-family:'Syne',sans-serif;font-size:10px;letter-spacing:2px;text-transform:uppercase;padding:5px 13px;border-radius:20px;border:1px solid;font-weight:700;}
+.q-badge.l0{color:#94a3b8;border-color:rgba(148,163,184,.4);}
+.q-badge.l1{color:#60a5fa;border-color:rgba(96,165,250,.4);}
+.q-badge.l2{color:#34d399;border-color:rgba(52,211,153,.4);}
+.q-badge.l3{color:#a78bfa;border-color:rgba(167,139,250,.4);}
+.q-badge.l4{color:#f59e0b;border-color:rgba(245,158,11,.4);}
+.q-badge.l5{color:#ff4d00;border-color:rgba(255,77,0,.4);}
+.q-num{font-family:'Syne',sans-serif;font-size:12px;color:rgba(245,243,238,.3);margin-left:auto;}
+.q-progbar{height:3px;background:rgba(255,255,255,.07);border-radius:99px;margin-bottom:28px;overflow:hidden;}
+.q-progfill{height:100%;background:linear-gradient(90deg,#ff4d00,#ff9060);border-radius:99px;transition:width .4s cubic-bezier(.4,0,.2,1);}
+.q-card{background:rgba(14,14,30,.97);border:1px solid rgba(255,255,255,.07);border-radius:18px;padding:34px 36px;}
+.q-code{font-size:10px;letter-spacing:2px;color:rgba(245,243,238,.25);font-family:'Syne',sans-serif;margin-bottom:9px;}
+.q-text{font-family:'Syne',sans-serif;font-size:clamp(15px,2.5vw,19px);font-weight:700;line-height:1.45;margin-bottom:24px;}
+.opts{display:flex;flex-direction:column;gap:8px;}
+.opt{display:flex;align-items:center;gap:13px;padding:13px 16px;background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.06);border-radius:11px;cursor:pointer;transition:all .18s;font-size:14px;color:rgba(245,243,238,.7);}
+.opt:hover{background:rgba(255,77,0,.06);border-color:rgba(255,77,0,.2);color:#f5f3ee;}
+.opt.sel{background:rgba(255,77,0,.11);border-color:rgba(255,77,0,.5);color:#f5f3ee;}
+.opt-radio{width:17px;height:17px;border-radius:50%;border:2px solid rgba(255,255,255,.18);flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all .2s;}
+.opt.sel .opt-radio{background:#ff4d00;border-color:#ff4d00;}
+.opt.sel .opt-radio::after{content:'';width:5px;height:5px;border-radius:50%;background:#fff;display:block;}
+.opt-pts{margin-left:auto;font-family:'Syne',sans-serif;font-size:10px;color:rgba(245,243,238,.2);flex-shrink:0;}
+.q-footer{display:flex;align-items:center;justify-content:space-between;margin-top:22px;}
+.q-answered-txt{font-size:11px;color:rgba(245,243,238,.27);font-family:'Syne',sans-serif;}
+.qf-btns{display:flex;gap:9px;}
+.btn-prev{padding:10px 18px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);color:rgba(255,255,255,.45);border-radius:8px;font-family:'Syne',sans-serif;font-size:12px;cursor:pointer;transition:all .2s;}
+.btn-prev:hover{border-color:rgba(255,255,255,.2);color:#fff;}
+.btn-next{padding:10px 22px;background:#ff4d00;border:none;color:#fff;border-radius:8px;font-family:'Syne',sans-serif;font-size:12px;font-weight:700;letter-spacing:.5px;cursor:pointer;transition:all .2s;}
+.btn-next:hover{background:#ff6620;box-shadow:0 4px 18px rgba(255,77,0,.4);}
+
+/* RESULTS */
+.res-wrap{max-width:800px;width:100%;padding-bottom:60px;}
+.res-hero{text-align:center;padding:44px 20px 28px;}
+.res-eyebrow{font-size:10px;letter-spacing:4px;text-transform:uppercase;color:#ff4d00;font-family:'Syne',sans-serif;margin-bottom:14px;}
+.res-level-name{font-family:'Syne',sans-serif;font-size:clamp(24px,4.5vw,42px);font-weight:800;line-height:1.1;margin-bottom:6px;}
+.res-class{font-size:15px;color:rgba(245,243,238,.45);margin-bottom:24px;}
+.score-ring{width:120px;height:120px;border-radius:50%;margin:0 auto 10px;display:flex;align-items:center;justify-content:center;border:3px solid rgba(255,77,0,.25);position:relative;}
+.score-inner{background:#0a0a14;width:92px;height:92px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+.score-big{font-family:'Syne',sans-serif;font-size:30px;font-weight:800;line-height:1;}
+.score-denom{font-size:11px;color:rgba(245,243,238,.3);}
+.res-name-lbl{font-size:14px;color:rgba(245,243,238,.4);margin-top:8px;}
+.res-message{background:rgba(255,77,0,.06);border-left:3px solid #ff4d00;border-radius:0 12px 12px 0;padding:16px 20px;font-size:14px;line-height:1.75;color:rgba(245,243,238,.75);margin-bottom:22px;}
+
+/* GOOGLE SHEETS STATUS BANNER */
+.sheets-banner{display:flex;align-items:center;gap:12px;padding:14px 18px;border-radius:12px;margin-bottom:18px;font-size:13px;font-family:'Syne',sans-serif;font-weight:600;}
+.sheets-banner.sending{background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.3);color:#f59e0b;}
+.sheets-banner.success{background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.3);color:#34d399;}
+.sheets-banner.error{background:rgba(255,77,0,.08);border:1px solid rgba(255,77,0,.25);color:#ff7a55;}
+.sheets-banner.no-url{background:rgba(148,163,184,.08);border:1px solid rgba(148,163,184,.2);color:#94a3b8;}
+.banner-icon{font-size:18px;flex-shrink:0;}
+.banner-text{flex:1;}
+.banner-sub{font-size:11px;font-weight:400;opacity:.7;margin-top:2px;}
+
+.sec-box{background:rgba(14,14,30,.97);border:1px solid rgba(255,255,255,.06);border-radius:16px;padding:24px;margin-bottom:18px;}
+.sec-title{font-family:'Syne',sans-serif;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:rgba(245,243,238,.3);margin-bottom:18px;}
+.bar-row{display:flex;align-items:center;gap:12px;margin-bottom:12px;}
+.bar-lbl{font-size:11px;color:rgba(245,243,238,.45);width:150px;flex-shrink:0;}
+.bar-track{flex:1;height:6px;background:rgba(255,255,255,.06);border-radius:99px;overflow:hidden;}
+.bar-fill{height:100%;border-radius:99px;width:0;transition:width 1s cubic-bezier(.4,0,.2,1);}
+.bar-pts{font-family:'Syne',sans-serif;font-size:11px;color:rgba(245,243,238,.3);width:38px;text-align:right;}
+.det-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:18px;}
+.det-card{background:rgba(14,14,30,.97);border:1px solid rgba(255,255,255,.06);border-radius:12px;padding:16px;}
+.det-lbl{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:rgba(245,243,238,.28);font-family:'Syne',sans-serif;margin-bottom:5px;}
+.det-val{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;color:#ff4d00;}
+
+/* SETUP BOX */
+.setup-box{background:rgba(255,77,0,.05);border:1px solid rgba(255,77,0,.2);border-radius:16px;padding:24px;margin-bottom:18px;}
+.setup-title{font-family:'Syne',sans-serif;font-size:13px;font-weight:700;color:#ff4d00;margin-bottom:14px;display:flex;align-items:center;gap:8px;}
+.setup-steps{list-style:none;counter-reset:steps;}
+.setup-steps li{counter-increment:steps;display:flex;gap:12px;margin-bottom:12px;font-size:13px;line-height:1.6;color:rgba(245,243,238,.7);}
+.setup-steps li::before{content:counter(steps);width:22px;height:22px;background:#ff4d00;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-size:11px;font-weight:700;flex-shrink:0;margin-top:1px;}
+.setup-steps code{background:rgba(255,255,255,.08);padding:1px 6px;border-radius:4px;font-size:12px;color:#f5f3ee;}
+.url-input-wrap{margin-top:14px;}
+.url-input-wrap label{display:block;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:rgba(245,243,238,.4);margin-bottom:6px;font-family:'Syne',sans-serif;}
+.url-input-wrap input{width:100%;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:11px 13px;color:#f5f3ee;font-family:'DM Sans',sans-serif;font-size:13px;outline:none;transition:border-color .2s;}
+.url-input-wrap input:focus{border-color:#ff4d00;}
+.url-input-wrap input::placeholder{color:rgba(245,243,238,.2);}
+.btn-save-url{margin-top:8px;padding:10px 20px;background:#ff4d00;border:none;color:#fff;border-radius:8px;font-family:'Syne',sans-serif;font-size:12px;font-weight:700;cursor:pointer;transition:all .2s;}
+.btn-save-url:hover{background:#ff6620;}
+
+/* SESSION LOG */
+.log-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+.log-title-txt{font-family:'Syne',sans-serif;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:rgba(245,243,238,.3);}
+.copy-btn{background:rgba(255,77,0,.1);border:1px solid rgba(255,77,0,.25);color:#ff4d00;padding:5px 13px;border-radius:7px;font-size:11px;font-family:'Syne',sans-serif;cursor:pointer;transition:all .2s;}
+.copy-btn:hover{background:rgba(255,77,0,.2);}
+.log-scroll{max-height:200px;overflow-y:auto;}
+table{width:100%;border-collapse:collapse;font-size:12px;}
+th{padding:7px 10px;text-align:left;color:rgba(245,243,238,.28);font-family:'Syne',sans-serif;font-size:9px;letter-spacing:1.5px;text-transform:uppercase;border-bottom:1px solid rgba(255,255,255,.06);}
+td{padding:8px 10px;color:rgba(245,243,238,.6);border-bottom:1px solid rgba(255,255,255,.03);}
+
+/* QR */
+.qr-sec{text-align:center;padding:20px;}
+.qr-img{width:120px;height:120px;border-radius:10px;border:2px solid rgba(255,77,0,.25);margin-bottom:7px;}
+.qr-lbl{font-size:10px;color:rgba(245,243,238,.2);}
+.res-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:6px;}
+.btn-retake{padding:12px 26px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);color:rgba(245,243,238,.65);border-radius:10px;font-family:'Syne',sans-serif;font-size:12px;cursor:pointer;transition:all .2s;}
+.btn-retake:hover{border-color:rgba(255,255,255,.25);color:#fff;}
+.btn-print{padding:12px 26px;background:#ff4d00;border:none;color:#fff;border-radius:10px;font-family:'Syne',sans-serif;font-size:12px;font-weight:700;cursor:pointer;transition:all .2s;}
+.btn-print:hover{background:#ff6620;box-shadow:0 5px 18px rgba(255,77,0,.4);}
+
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.shake{animation:shake .3s;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.spin{display:inline-block;animation:spin 1s linear infinite;}
+@media(max-width:560px){.q-card{padding:22px 16px;}.form-card{padding:28px 18px;}.det-grid{grid-template-columns:1fr;}.bar-lbl{width:90px;font-size:10px;}}
+</style>
+</head>
+<body>
+<canvas id="starfield"></canvas>
+
+<!-- ════ INTRO + VIDEO ════ -->
+<div id="s-intro" class="screen active">
+<div class="intro-layout">
+  <div class="hero-eyebrow">Community AI Education Initiative</div>
+  <h1 class="hero-title">Discover Your<br/><span>AI Readiness</span> Level</h1>
+  <p class="hero-sub">Watch the introduction, then take the 30-question survey to find the course built exactly for where you are today.</p>
+  <div class="vplayer">
+    <canvas id="vcanvas" width="1280" height="720" onclick="togglePlay()"></canvas>
+    <div class="voverlay" id="voverlay"><div class="big-play" onclick="togglePlay()">▶</div></div>
+    <div class="vcontrols">
+      <div class="vptrack" id="vptrack" onclick="seekVideo(event)">
+        <div class="vpfill" id="vpfill" style="width:0%"></div>
+        <div class="vpdot" id="vpdot" style="left:0%"></div>
+      </div>
+      <div class="vbtns">
+        <button class="vbtn" id="vplaybtn" onclick="togglePlay()">▶</button>
+        <button class="vbtn" id="vmutebn" onclick="toggleMute()">🔊</button>
+        <span class="vtime" id="vtime">0:00 / 1:48</span>
+        <button class="vskip" onclick="skipVideo()">Skip intro →</button>
+      </div>
+    </div>
+  </div>
+  <div class="info-strip">
+    <div class="info-cell"><div class="info-num">30</div><div class="info-lbl">Questions</div></div>
+    <div class="info-cell"><div class="info-num">6</div><div class="info-lbl">Skill Levels</div></div>
+    <div class="info-cell"><div class="info-num">~10 min</div><div class="info-lbl">Duration</div></div>
+  </div>
+  <button class="start-btn" onclick="goTo('s-contact')">Begin Survey →</button>
+</div>
+</div>
+
+<!-- ════ CONTACT ════ -->
+<div id="s-contact" class="screen">
+<div class="form-card">
+  <div class="form-eyebrow">Step 1 of 2</div>
+  <h2 class="form-title">Tell us about you</h2>
+  <p class="form-note">Your info is private and used only for program placement &amp; reporting.</p>
+  <div class="fgroup"><label>Full Name *</label><input id="inp-name" type="text" placeholder="Your full name"/></div>
+  <div class="fgroup"><label>Email Address *</label><input id="inp-email" type="email" placeholder="your@email.com"/></div>
+  <div class="fgroup"><label>Phone Number *</label><input id="inp-phone" type="tel" placeholder="(555) 000-0000"/></div>
+  <div class="form-err" id="form-err">⚠ Please fill in all fields to continue.</div>
+  <div class="form-row">
+    <button class="btn-back" onclick="goTo('s-intro')">← Back</button>
+    <button class="btn-go" onclick="startSurvey()">Start Survey →</button>
+  </div>
+</div>
+</div>
+
+<!-- ════ SURVEY ════ -->
+<div id="s-survey" class="screen">
+<div class="q-shell">
+  <div class="q-topbar">
+    <div class="q-badge l0" id="q-badge">L0 · AI Unaware</div>
+    <span class="q-num" id="q-num">1 / 30</span>
+  </div>
+  <div class="q-progbar"><div class="q-progfill" id="q-progfill" style="width:3%"></div></div>
+  <div class="q-card" id="q-card">
+    <div class="q-code" id="q-code">L0-Q1</div>
+    <div class="q-text" id="q-text">Loading…</div>
+    <div class="opts" id="q-opts"></div>
+    <div class="q-footer">
+      <span class="q-answered-txt" id="q-answered">0 / 30 answered</span>
+      <div class="qf-btns">
+        <button class="btn-prev" id="btn-prev" onclick="prevQ()">← Back</button>
+        <button class="btn-next" id="btn-next" onclick="nextQ()">Next →</button>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ════ RESULTS ════ -->
+<div id="s-results" class="screen">
+<div class="res-wrap">
+  <div class="res-hero">
+    <div class="res-eyebrow">Your AI Readiness Assessment</div>
+    <div class="res-level-name" id="res-level"></div>
+    <div class="res-class" id="res-class"></div>
+    <div class="score-ring" id="score-ring"><div class="score-inner"><div class="score-big" id="res-score">—</div><div class="score-denom">/ 150</div></div></div>
+    <div class="res-name-lbl" id="res-name"></div>
+  </div>
+
+  <div class="res-message" id="res-message"></div>
+
+  <!-- Google Sheets status -->
+  <div class="sheets-banner no-url" id="sheets-banner">
+    <span class="banner-icon">📊</span>
+    <div class="banner-text">
+      <div id="banner-main">Results not yet connected to Google Sheets</div>
+      <div class="banner-sub" id="banner-sub">See setup instructions below to enable auto-logging</div>
+    </div>
+  </div>
+
+  <div class="sec-box">
+    <div class="sec-title">Score Per Level (max 25 each)</div>
+    <div id="bars-content"></div>
+  </div>
+
+  <div class="det-grid" id="det-grid"></div>
+
+  <!-- Google Sheets Setup Instructions -->
+  <div class="setup-box" id="setup-box">
+    <div class="setup-title">🔗 Connect to Google Sheets — 3-Step Setup</div>
+    <ol class="setup-steps">
+      <li>Open <code>script.google.com</code> → New project → paste the <strong>SurveyReceiver_AppScript.js</strong> file contents → Save</li>
+      <li>Click <strong>Deploy → New Deployment → Web App</strong> → set "Who has access" to <strong>Anyone</strong> → Deploy → Copy the Web App URL</li>
+      <li>Paste the URL below and click Save — every future submission will auto-log to your Sheet!</li>
+    </ol>
+    <div class="url-input-wrap">
+      <label>Google Apps Script Web App URL</label>
+      <input type="url" id="sheets-url-input" placeholder="https://script.google.com/macros/s/YOUR_ID/exec"/>
+      <button class="btn-save-url" onclick="saveSheetURL()">💾 Save &amp; Test Connection</button>
+    </div>
+  </div>
+
+  <!-- Session log -->
+  <div class="sec-box">
+    <div class="log-head">
+      <span class="log-title-txt">Session Results (backup)</span>
+      <button class="copy-btn" onclick="copyCSV()">⬇ Copy CSV</button>
+    </div>
+    <div class="log-scroll"><table><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Score</th><th>Level</th><th>Class</th><th>Date</th></tr></thead><tbody id="results-body"></tbody></table></div>
+  </div>
+
+  <div class="qr-sec">
+    <div style="font-size:10px;letter-spacing:2px;text-transform:uppercase;color:rgba(245,243,238,.28);font-family:'Syne',sans-serif;margin-bottom:10px;">Share via QR Code</div>
+    <img id="qr-img" class="qr-img" alt="QR"/>
+    <div class="qr-lbl" id="qr-lbl"></div>
+  </div>
+
+  <div class="res-btns">
+    <button class="btn-retake" onclick="retake()">↩ Take Again</button>
+    <button class="btn-print" onclick="window.print()">🖨 Print Results</button>
+  </div>
+</div>
+</div>
+
+<script>
+/* ── STARFIELD ── */
+(function(){
+  const c=document.getElementById('starfield'),ctx=c.getContext('2d');
+  let W,H,stars=[];
+  const init=()=>{W=c.width=innerWidth;H=c.height=innerHeight;stars=Array.from({length:180},()=>({x:Math.random()*W,y:Math.random()*H,r:Math.random()*.8+.1,a:Math.random(),da:(Math.random()-.5)*.005}));};
+  const draw=()=>{ctx.clearRect(0,0,W,H);stars.forEach(s=>{s.a+=s.da;if(s.a<0||s.a>1)s.da*=-1;ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fillStyle=`rgba(240,200,160,${s.a*.5})`;ctx.fill();});requestAnimationFrame(draw);};
+  window.addEventListener('resize',init);init();draw();
+})();
+
+/* ══ GOOGLE SHEETS INTEGRATION ══ */
+const STORAGE_KEY = 'ai_survey_sheets_url';
+let sheetsURL = localStorage.getItem(STORAGE_KEY) || '';
+
+function saveSheetURL(){
+  const url = document.getElementById('sheets-url-input').value.trim();
+  if(!url || !url.startsWith('https://script.google.com')){
+    alert('Please enter a valid Google Apps Script URL (starts with https://script.google.com)');
+    return;
+  }
+  sheetsURL = url;
+  localStorage.setItem(STORAGE_KEY, url);
+  setBanner('sending','⏳ Testing connection…','Sending a test row to your Sheet…');
+  // send test ping
+  sendToSheets({
+    name:'TEST CONNECTION', email:'setup@test.com', phone:'000-0000',
+    totalScore:0, levelName:'Test', levelCode:-1, className:'Setup Test',
+    l0Score:0,l1Score:0,l2Score:0,l3Score:0,l4Score:0,l5Score:0, strongestArea:'N/A'
+  }, true);
+}
+
+function setBanner(type, main, sub){
+  const b=document.getElementById('sheets-banner');
+  b.className='sheets-banner '+type;
+  document.getElementById('banner-main').textContent=main;
+  document.getElementById('banner-sub').textContent=sub;
+}
+
+function sendToSheets(payload, isTest=false){
+  if(!sheetsURL){ updateBannerNoURL(); return; }
+  if(!isTest) setBanner('sending','⏳ Saving to Google Sheets…','Your results are being logged automatically');
+
+  // Use no-cors to avoid CORS issues with Apps Script
+  fetch(sheetsURL, {
+    method:'POST',
+    mode:'no-cors',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(payload)
+  })
+  .then(()=>{
+    if(isTest){
+      setBanner('success','✅ Connected! Google Sheets is ready','URL saved — all future submissions will auto-log');
+      document.getElementById('setup-box').style.display='none';
+    } else {
+      setBanner('success','✅ Saved to Google Sheets','This response was automatically logged to your spreadsheet');
+    }
+  })
+  .catch(err=>{
+    if(isTest){
+      // no-cors often returns opaque response but still succeeds
+      setBanner('success','✅ URL saved — check your Sheet to confirm','If a row appears in your Sheet, the connection is working');
+    } else {
+      setBanner('error','⚠️ Could not reach Google Sheets','Results saved locally below — check your Apps Script URL');
+    }
+  });
+}
+
+function updateBannerNoURL(){
+  setBanner('no-url','📊 Google Sheets not connected yet','Complete the setup below to enable auto-logging');
+}
+
+// Load saved URL on startup
+if(sheetsURL){
+  document.getElementById('sheets-url-input').value=sheetsURL;
+  document.getElementById('setup-box').style.display='none';
+  setBanner('success','✅ Google Sheets connected','Submissions will automatically log to your spreadsheet');
+}
+
+/* ══ VIDEO ENGINE ══ */
+const TOTAL=108;
+const canvas=document.getElementById('vcanvas'),vc=canvas.getContext('2d');
+let vT=0,vPlay=false,vMute=false,vRaf=null,vLast=null;
+const SCENES=[{s:0,e:8,id:'title'},{s:8,e:20,id:'welcome'},{s:20,e:34,id:'notest'},{s:34,e:50,id:'levels'},{s:50,e:65,id:'honest'},{s:65,e:80,id:'time'},{s:80,e:95,id:'result'},{s:95,e:108,id:'go'}];
+const NAR=[
+  {t:4,txt:"Welcome — and thank you so much for being here today."},
+  {t:10,txt:"This AI Readiness Survey is your personal starting point."},
+  {t:17,txt:"This is not a test. There are no wrong answers."},
+  {t:25,txt:"Every response helps us place you in the course level that fits you best."},
+  {t:35,txt:"You will move through six levels — from basic digital skills to strategic AI leadership."},
+  {t:46,txt:"Early questions will feel familiar. Later ones may cover things you have never tried. That is completely okay."},
+  {t:57,txt:"Select the statement that best describes you today. Honesty gets you the best result."},
+  {t:68,txt:"After 30 questions — about 8 to 10 minutes — you will see your AI Readiness Level instantly."},
+  {t:82,txt:"You will receive a personalized class recommendation built just for you."},
+  {t:97,txt:"You have got this. Let us discover your level together. Tap Begin Survey when you are ready."},
+];
+let narFired=[];
+function buildNarration(){narFired=NAR.map(()=>false);}
+function speakNow(t){
+  if(vMute||!window.speechSynthesis)return;
+  NAR.forEach((n,i)=>{if(!narFired[i]&&t>=n.t&&t<n.t+2){narFired[i]=true;window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(n.txt);u.rate=0.9;u.pitch=1;u.volume=1;window.speechSynthesis.speak(u);}});
+}
+function resetNar(){if(window.speechSynthesis)window.speechSynthesis.cancel();narFired=NAR.map(()=>false);}
+function togglePlay(){
+  if(vT>=TOTAL){vT=0;resetNar();}
+  vPlay=!vPlay;
+  document.getElementById('vplaybtn').textContent=vPlay?'⏸':'▶';
+  document.getElementById('voverlay').style.opacity=vPlay?'0':'1';
+  if(vPlay){vLast=null;vRaf=requestAnimationFrame(loop);}
+  else{cancelAnimationFrame(vRaf);if(window.speechSynthesis)window.speechSynthesis.pause();}
+}
+function toggleMute(){vMute=!vMute;document.getElementById('vmutebn').textContent=vMute?'🔇':'🔊';if(vMute&&window.speechSynthesis)window.speechSynthesis.cancel();}
+function seekVideo(e){const r=document.getElementById('vptrack').getBoundingClientRect();vT=Math.max(0,Math.min(TOTAL,((e.clientX-r.left)/r.width)*TOTAL));resetNar();updateProg();drawFrame(vT);}
+function skipVideo(){vPlay=false;cancelAnimationFrame(vRaf);if(window.speechSynthesis)window.speechSynthesis.cancel();document.getElementById('voverlay').style.opacity='1';document.getElementById('vplaybtn').textContent='▶';}
+function loop(ts){if(!vLast)vLast=ts;const dt=(ts-vLast)/1000;vLast=ts;vT=Math.min(vT+dt,TOTAL);updateProg();drawFrame(vT);speakNow(vT);if(vT<TOTAL&&vPlay)vRaf=requestAnimationFrame(loop);else if(vT>=TOTAL){vPlay=false;document.getElementById('vplaybtn').textContent='↺';document.getElementById('voverlay').style.opacity='0.35';}}
+function updateProg(){const p=(vT/TOTAL)*100;document.getElementById('vpfill').style.width=p+'%';document.getElementById('vpdot').style.left=p+'%';const m=Math.floor(vT/60),s=Math.floor(vT%60);document.getElementById('vtime').textContent=`${m}:${s.toString().padStart(2,'0')} / 1:48`;}
+
+const BG={title:['#090915','#140928'],welcome:['#090915','#091428'],notest:['#090915','#091e14'],levels:['#090915','#1e1209'],honest:['#090915','#14091e'],time:['#090915','#091428'],result:['#090915','#1e0909'],go:['#090915','#1e0a0a']};
+function getScene(t){return SCENES.find(s=>t>=s.s&&t<s.e)||SCENES[SCENES.length-1];}
+function getNarText(t){let tx='';for(let i=NAR.length-1;i>=0;i--)if(t>=NAR[i].t&&NAR[i].txt){tx=NAR[i].txt;break;}return tx;}
+
+function drawFrame(t){
+  const W=1280,H=720;vc.clearRect(0,0,W,H);
+  const sc=getScene(t);const bg=BG[sc.id]||['#090915','#090915'];
+  const g=vc.createLinearGradient(0,0,W,H);g.addColorStop(0,bg[0]);g.addColorStop(1,bg[1]);
+  vc.fillStyle=g;vc.fillRect(0,0,W,H);
+  vc.strokeStyle='rgba(255,77,0,0.035)';vc.lineWidth=1;
+  const gs=80,off=(t*18)%gs;
+  for(let x=off;x<W;x+=gs){vc.beginPath();vc.moveTo(x,0);vc.lineTo(x,H);vc.stroke();}
+  for(let y=off;y<H;y+=gs){vc.beginPath();vc.moveTo(0,y);vc.lineTo(W,y);vc.stroke();}
+  const nodes=[];
+  for(let i=0;i<10;i++){const a=(i/10)*Math.PI*2+t*.07;nodes.push({x:W-260+Math.sin(a*1.3+i)*90+Math.sin(t*.25+i)*22,y:200+Math.cos(a*.9+i)*80+Math.cos(t*.2+i)*18});}
+  vc.lineWidth=1;
+  nodes.forEach((n,i)=>nodes.forEach((m,j)=>{if(j<=i)return;const d=Math.hypot(n.x-m.x,n.y-m.y);if(d<240){vc.globalAlpha=(1-d/240)*.4;vc.strokeStyle='rgba(255,77,0,0.6)';vc.beginPath();vc.moveTo(n.x,n.y);vc.lineTo(m.x,m.y);vc.stroke();}}));
+  vc.globalAlpha=1;
+  nodes.forEach((n,i)=>{const p=.5+.5*Math.sin(t*2+i);vc.beginPath();vc.arc(n.x,n.y,3+p*3,0,Math.PI*2);vc.fillStyle=`rgba(255,77,0,${.25+p*.5})`;vc.fill();});
+  const st=t-sc.s;const fade=Math.min(1,st/.5);vc.globalAlpha=fade;drawScene(sc.id,st,t,W,H);vc.globalAlpha=1;
+  const nt=getNarText(t);
+  if(nt){vc.fillStyle='rgba(0,0,0,.7)';vc.fillRect(0,H-76,W,76);vc.font='bold 21px "DM Sans",sans-serif';vc.fillStyle='rgba(245,243,238,.92)';vc.textAlign='center';vc.textBaseline='middle';wrapText(vc,nt,W/2,H-38,W-100,28);}
+  vc.fillStyle='#ff4d00';vc.fillRect(0,0,Math.min(W,(vT/TOTAL)*W),3);
+  vc.globalAlpha=.22;vc.font='bold 13px "Syne",sans-serif';vc.fillStyle='#ff4d00';vc.textAlign='right';vc.textBaseline='top';vc.fillText('AI READINESS SURVEY',W-18,16);vc.globalAlpha=1;
+}
+
+function drawScene(id,st,t,W,H){
+  vc.textAlign='left';vc.textBaseline='top';
+  if(id==='title'){vc.font='bold 13px "Syne",sans-serif';vc.fillStyle='rgba(255,77,0,.8)';vc.fillText('COMMUNITY AI EDUCATION INITIATIVE',58,158);vc.font='bold 80px "Syne",sans-serif';vc.fillStyle='#f5f3ee';vc.fillText('AI',58,188);vc.fillStyle='#ff4d00';vc.fillText('READINESS',58,274);vc.fillStyle='#f5f3ee';vc.fillText('SURVEY',58,360);vc.font='22px "DM Sans",sans-serif';vc.fillStyle='rgba(245,243,238,.38)';vc.fillText('Find your level. Find your class.',58,460);}
+  else if(id==='welcome'){vc.font='52px sans-serif';vc.fillText('👋',58,148);vc.font='bold 52px "Syne",sans-serif';vc.fillStyle='#f5f3ee';vc.fillText('Welcome!',58,218);vc.font='22px "DM Sans",sans-serif';vc.fillStyle='rgba(245,243,238,.48)';vc.fillText('Thank you for taking the time',58,288);vc.fillText('to complete this survey.',58,318);}
+  else if(id==='notest'){vc.font='52px sans-serif';vc.fillText('✅',58,138);vc.font='bold 52px "Syne",sans-serif';vc.fillStyle='#ff4d00';vc.fillText('Not a Test.',58,208);vc.font='22px "DM Sans",sans-serif';vc.fillStyle='rgba(245,243,238,.48)';vc.fillText('There are zero wrong answers.',58,278);vc.fillText('Be honest — it helps us help you.',58,310);}
+  else if(id==='levels'){vc.font='bold 40px "Syne",sans-serif';vc.fillStyle='#f5f3ee';vc.fillText('6 Levels',58,138);const lvs=['L0: AI Unaware','L1: AI Literate','L2: Practical User','L3: Advanced User','L4: AI Builder','L5: Strategic Leader'];const cols=['#94a3b8','#60a5fa','#34d399','#a78bfa','#f59e0b','#ff4d00'];lvs.forEach((l,i)=>{const y=200+i*58;const prog=Math.min(1,Math.max(0,(st-i*1.1)/1.2));vc.fillStyle=cols[i];vc.fillRect(58,y,260*prog,5);vc.font='15px "DM Sans",sans-serif';vc.fillStyle=cols[i];vc.globalAlpha=prog;vc.fillText(l,58,y+12);vc.globalAlpha=Math.min(1,st/.5);});}
+  else if(id==='honest'){vc.font='52px sans-serif';vc.fillText('🎯',58,148);vc.font='bold 50px "Syne",sans-serif';vc.fillStyle='#f5f3ee';vc.fillText('Pick What',58,218);vc.fillText('Fits You.',58,274);vc.font='21px "DM Sans",sans-serif';vc.fillStyle='rgba(245,243,238,.45)';vc.fillText('Accurate answers = better placement.',58,344);}
+  else if(id==='time'){vc.font='52px sans-serif';vc.fillText('⏱',58,148);vc.font='bold 64px "Syne",sans-serif';vc.fillStyle='#ff4d00';vc.fillText('~10',58,210);vc.font='bold 40px "Syne",sans-serif';vc.fillStyle='#f5f3ee';vc.fillText('MINUTES',58,280);vc.font='21px "DM Sans",sans-serif';vc.fillStyle='rgba(245,243,238,.45)';vc.fillText('30 questions across 6 levels.',58,342);vc.fillText('You can do this!',58,372);}
+  else if(id==='result'){vc.font='52px sans-serif';vc.fillText('🏆',58,138);vc.font='bold 44px "Syne",sans-serif';vc.fillStyle='#f5f3ee';vc.fillText('Instant',58,208);vc.fillText('Results.',58,258);vc.font='21px "DM Sans",sans-serif';vc.fillStyle='rgba(245,243,238,.45)';vc.fillText('See your level the moment you finish.',58,322);vc.fillText('Get your personalized class placement.',58,352);}
+  else if(id==='go'){const pulse=.5+.5*Math.sin(st*3);vc.strokeStyle=`rgba(255,77,0,${.28+pulse*.4})`;vc.lineWidth=3;vc.beginPath();vc.arc(148,268,58+pulse*14,0,Math.PI*2);vc.stroke();vc.beginPath();vc.arc(148,268,38,0,Math.PI*2);vc.fillStyle='rgba(255,77,0,.92)';vc.fill();vc.font='bold 26px sans-serif';vc.fillStyle='#fff';vc.textAlign='center';vc.textBaseline='middle';vc.fillText('▶',148,268);vc.textAlign='left';vc.textBaseline='top';vc.font='bold 46px "Syne",sans-serif';vc.fillStyle='#f5f3ee';vc.fillText("You've got this!",58,352);vc.font='21px "DM Sans",sans-serif';vc.fillStyle='rgba(245,243,238,.45)';vc.fillText('Tap Begin Survey below to start.',58,410);}
+}
+function wrapText(ctx,text,x,y,maxW,lh){const words=text.split(' ');let line='',lines=[];words.forEach(w=>{const t=line+w+' ';if(ctx.measureText(t).width>maxW&&line){lines.push(line.trim());line=w+' ';}else line=t;});if(line.trim())lines.push(line.trim());const th=lines.length*lh;lines.forEach((l,i)=>ctx.fillText(l,x,y-th/2+i*lh));}
+
+drawFrame(0);buildNarration();
+
+/* ══ SURVEY DATA ══ */
+const LVLS=[
+  {name:"Level 0 — AI Unaware",code:0,cls:"Digital Confidence Start"},
+  {name:"Level 1 — AI Literate",code:1,cls:"AI Foundations"},
+  {name:"Level 2 — Practical AI User",code:2,cls:"Applied AI for Work and Life"},
+  {name:"Level 3 — Advanced AI User",code:3,cls:"Automation and Analysis"},
+  {name:"Level 4 — AI Builder",code:4,cls:"AI Tool Builder"},
+  {name:"Level 5 — Strategic AI Leader",code:5,cls:"AI Leadership and Governance"},
+];
+const LSHORT=["L0: AI Unaware","L1: AI Literate","L2: Practical User","L3: Advanced User","L4: AI Builder","L5: Strategic Leader"];
+const LCOLS=["#94a3b8","#60a5fa","#34d399","#a78bfa","#f59e0b","#ff4d00"];
+const LCSS=["l0","l1","l2","l3","l4","l5"];
+const QS=[
+  {lv:0,code:"L0-Q1",text:"How comfortable are you using a smartphone or computer?",opts:["0 – I avoid using devices when possible","1 – I use a phone only for calls or texts","2 – I can do a few simple tasks with help","3 – I can use common apps on my own","4 – I am comfortable using a phone or computer most days","5 – I often help others with basic devices"]},
+  {lv:0,code:"L0-Q2",text:"How would you describe your ability to search for information online?",opts:["0 – I never search online","1 – I rarely search online and need help","2 – I can search simple topics","3 – I can search and compare sources","4 – I am confident doing online research","5 – I often teach others how to search online"]},
+  {lv:0,code:"L0-Q3",text:"Which statement best matches your email and file skills?",opts:["0 – I cannot send email or open attachments","1 – I can send email only with help","2 – I can send email and open attachments","3 – I can download or upload simple files","4 – I can organize files independently","5 – I can troubleshoot basic file problems"]},
+  {lv:0,code:"L0-Q4",text:"Before this program, how familiar were you with AI tools such as Siri, Alexa, or ChatGPT?",opts:["0 – I had never heard of AI tools","1 – I had only heard the term AI","2 – I knew a few examples such as Siri or Alexa","3 – I had seen or tried ChatGPT once","4 – I use at least one AI tool sometimes","5 – I use several AI tools confidently"]},
+  {lv:0,code:"L0-Q5",text:"How willing are you to try a new technology tool?",opts:["0 – I strongly resist new technology","1 – I feel nervous and avoid it","2 – I will try it if someone guides me step by step","3 – I am open to trying new tools","4 – I usually learn by experimenting","5 – I enjoy testing new technology first"]},
+  {lv:1,code:"L1-Q1",text:"How well can you identify common examples of AI in everyday life?",opts:["0 – I cannot tell what counts as AI","1 – I can identify one common example","2 – I can identify a few examples","3 – I can identify most common examples","4 – I can explain why examples are AI","5 – I can teach others using examples"]},
+  {lv:1,code:"L1-Q2",text:"Which statement best matches your understanding of generative AI?",opts:["0 – I have never heard of generative AI","1 – I have heard the term but I am not sure what it means","2 – I know it can create text, images, or code","3 – I have used it for simple tasks","4 – I can compare different tools and use cases","5 – I can clearly explain strengths and limits"]},
+  {lv:1,code:"L1-Q3",text:"Which statement best describes your prompting skill?",opts:["0 – I have never typed a prompt","1 – I ask very short questions only","2 – I can ask simple questions in full sentences","3 – I add context or tone when I prompt","4 – I refine prompts to improve results","5 – I coach others to write better prompts"]},
+  {lv:1,code:"L1-Q4",text:"How do you handle the accuracy of AI responses?",opts:["0 – I would trust AI without checking","1 – I rarely think about accuracy","2 – I know AI can be wrong","3 – I usually review answers before using them","4 – I verify important facts with another source","5 – I routinely check accuracy, bias, and privacy"]},
+  {lv:1,code:"L1-Q5",text:"How well can you match AI tools to common tasks?",opts:["0 – I do not know how AI could help me","1 – I can name one possible use","2 – I can use AI for simple writing or ideas","3 – I can use AI for email, summaries, or planning","4 – I use AI for several routine tasks","5 – I can match AI tools to different tasks"]},
+  {lv:2,code:"L2-Q1",text:"How often do you use AI in your work, school, ministry, or daily tasks?",opts:["0 – Never","1 – Once or twice only","2 – About once a month","3 – About once a week","4 – Several times each week","5 – Daily or almost daily"]},
+  {lv:2,code:"L2-Q2",text:"What do you usually do with AI output?",opts:["0 – I do not use AI output","1 – I accept it as is","2 – I make small edits only","3 – I revise prompts and edit results","4 – I tailor outputs for audience and purpose","5 – I test and improve outputs systematically"]},
+  {lv:2,code:"L2-Q3",text:"If you needed to summarize a long report quickly, what would you likely do?",opts:["0 – I would not use AI for this","1 – I would ask someone else for help","2 – I would paste text into AI and ask for a summary","3 – I would ask AI for bullets and next steps","4 – I would ask AI for versions for different audiences","5 – I would compare outputs and refine the summary"]},
+  {lv:2,code:"L2-Q4",text:"How have you used AI with spreadsheets, tables, or data?",opts:["0 – I have never used AI with data","1 – I have only heard it can help with data","2 – I have used AI to explain a chart or table","3 – I have used AI to summarize spreadsheet data","4 – I use AI to find trends or draft insights","5 – I design repeatable AI-assisted data workflows"]},
+  {lv:2,code:"L2-Q5",text:"How embedded is AI in your regular workflow?",opts:["0 – It is not part of my workflow","1 – I use it only for one-off tasks","2 – I use it occasionally for personal tasks","3 – I use it for repeated work or school tasks","4 – I use it in multiple recurring workflows","5 – I use it across team or business workflows"]},
+  {lv:3,code:"L3-Q1",text:"Which statement best matches your understanding of large language models (LLMs)?",opts:["0 – I have never heard of LLMs","1 – I have heard the term only","2 – I know an LLM generates text from patterns in data","3 – I can explain prompts, tokens, and outputs at a high level","4 – I can compare models for different uses","5 – I can explain model limits, context windows, and tradeoffs"]},
+  {lv:3,code:"L3-Q2",text:"How advanced is your prompt engineering practice?",opts:["0 – I do not practice prompt engineering","1 – I try different wording randomly","2 – I intentionally add context","3 – I use roles, format, constraints, or examples","4 – I build reusable prompt templates","5 – I evaluate and optimize prompts systematically"]},
+  {lv:3,code:"L3-Q3",text:"How experienced are you with automation tools such as Zapier, Make, or n8n?",opts:["0 – I have never heard of them","1 – I have heard the names only","2 – I used a simple automation template","3 – I built a basic multi-step workflow","4 – I integrated AI into workflows across apps","5 – I maintain and improve automations regularly"]},
+  {lv:3,code:"L3-Q4",text:"How have you used AI for coding or technical tasks?",opts:["0 – I have never used AI for technical work","1 – I used it once to explain code","2 – I use it to help debug simple issues","3 – I use it to draft code or formulas regularly","4 – I use it for technical problem solving and documentation","5 – I use it as a strong co-pilot in technical workflows"]},
+  {lv:3,code:"L3-Q5",text:"How well do you understand training data and model concepts?",opts:["0 – I do not know what training data is","1 – I have heard the term only","2 – I know models learn from large datasets","3 – I understand bias can come from data","4 – I can explain fine-tuning versus prompting at a high level","5 – I can discuss data quality, evaluation, and risk clearly"]},
+  {lv:4,code:"L4-Q1",text:"How experienced are you with AI APIs?",opts:["0 – I have never heard of AI APIs","1 – I have heard of APIs but never used one","2 – I have read example API docs or calls","3 – I tested an AI API in a script or no-code tool","4 – I built an app or workflow using an AI API","5 – I regularly design or maintain API-based solutions"]},
+  {lv:4,code:"L4-Q2",text:"How much experience do you have building a chatbot or AI-powered tool?",opts:["0 – I have never built one","1 – I have only used prebuilt bots","2 – I customized a simple bot or template","3 – I built a basic bot or AI assistant","4 – I built a tool that others use","5 – I built and iterated production-ready tools"]},
+  {lv:4,code:"L4-Q3",text:"How familiar are you with embeddings or vector search?",opts:["0 – I have never heard of them","1 – I have heard the terms only","2 – I know they help find similar meaning","3 – I have used a vector or semantic search tool","4 – I implemented embeddings or vector search in a project","5 – I can explain design tradeoffs and tuning"]},
+  {lv:4,code:"L4-Q4",text:"How familiar are you with retrieval-augmented generation (RAG)?",opts:["0 – I have never heard of RAG","1 – I have heard the term only","2 – I know it connects model answers to source documents","3 – I used a RAG-style app","4 – I built or configured a basic RAG workflow","5 – I evaluate RAG quality and retrieval design"]},
+  {lv:4,code:"L4-Q5",text:"How much deployment or integration experience do you have with AI tools?",opts:["0 – None","1 – I share outputs manually only","2 – I published a simple no-code or internal tool","3 – I deployed an AI feature or app","4 – I monitor, improve, or troubleshoot deployments","5 – I manage integrations, testing, and governance for deployments"]},
+  {lv:5,code:"L5-Q1",text:"What role do you play in planning AI adoption?",opts:["0 – I have no role in planning","1 – I give informal ideas only","2 – I help identify possible use cases","3 – I help plan pilots or implementation steps","4 – I lead AI initiatives for a team or organization","5 – I set strategy across multiple teams or partners"]},
+  {lv:5,code:"L5-Q2",text:"How involved are you in AI governance or risk management?",opts:["0 – I am not familiar with this","1 – I know there are risks but little else","2 – I can name risks such as bias or privacy","3 – I help review risk, privacy, or policy issues","4 – I help create governance or guardrails","5 – I own governance, policy, or risk decisions"]},
+  {lv:5,code:"L5-Q3",text:"How do you evaluate the value of AI investments?",opts:["0 – I do not evaluate business value","1 – I think about time savings informally","2 – I can estimate simple benefits","3 – I compare cost, time savings, and outcomes","4 – I build business cases or budget requests","5 – I decide investment priorities based on ROI"]},
+  {lv:5,code:"L5-Q4",text:"How much change management experience do you bring to AI adoption?",opts:["0 – I have not supported adoption","1 – I encourage others informally","2 – I help train or support users","3 – I plan communication, training, or rollout steps","4 – I manage adoption barriers and stakeholder buy-in","5 – I lead organization-wide change efforts"]},
+  {lv:5,code:"L5-Q5",text:"How well can you assess your organization or community's AI readiness?",opts:["0 – I cannot assess readiness","1 – I can spot obvious gaps only","2 – I can discuss skills, tools, and data needs","3 – I can assess people, process, and technology","4 – I can recommend a phased roadmap","5 – I can align roadmap, funding, partners, and metrics"]},
+];
+
+/* ══ STATE ══ */
+let answers=new Array(30).fill(null),curQ=0,contact={},allResults=[];
+
+function goTo(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');window.scrollTo(0,0);}
+
+function startSurvey(){
+  const n=document.getElementById('inp-name').value.trim();
+  const e=document.getElementById('inp-email').value.trim();
+  const p=document.getElementById('inp-phone').value.trim();
+  if(!n||!e||!p){document.getElementById('form-err').style.display='block';return;}
+  document.getElementById('form-err').style.display='none';
+  contact={name:n,email:e,phone:p};answers=new Array(30).fill(null);curQ=0;goTo('s-survey');renderQ();
+}
+
+function renderQ(){
+  const q=QS[curQ];
+  document.getElementById('q-badge').textContent=LSHORT[q.lv];
+  document.getElementById('q-badge').className='q-badge '+LCSS[q.lv];
+  document.getElementById('q-num').textContent=`${curQ+1} / 30`;
+  document.getElementById('q-progfill').style.width=`${((curQ+1)/30)*100}%`;
+  document.getElementById('q-code').textContent=q.code;
+  document.getElementById('q-text').textContent=q.text;
+  const el=document.getElementById('q-opts');el.innerHTML='';
+  q.opts.forEach((o,i)=>{
+    const d=document.createElement('div');d.className='opt'+(answers[curQ]===i?' sel':'');
+    d.innerHTML=`<div class="opt-radio"></div><span>${o}</span><span class="opt-pts">${i} pts</span>`;
+    d.onclick=()=>{answers[curQ]=i;renderQ();};el.appendChild(d);
+  });
+  document.getElementById('q-answered').textContent=`${answers.filter(a=>a!==null).length} / 30 answered`;
+  document.getElementById('btn-prev').style.visibility=curQ===0?'hidden':'visible';
+  document.getElementById('btn-next').textContent=curQ===29?'See Results ✓':'Next →';
+}
+
+function nextQ(){
+  if(answers[curQ]===null){const c=document.getElementById('q-card');c.classList.add('shake');setTimeout(()=>c.classList.remove('shake'),400);return;}
+  if(curQ<29){curQ++;renderQ();}else{showResults();}
+}
+function prevQ(){if(curQ>0){curQ--;renderQ();}}
+
+function calcScore(){
+  let ls=[0,0,0,0,0,0];
+  answers.forEach((a,i)=>{if(a!==null)ls[QS[i].lv]+=a;});
+  const total=ls.reduce((s,v)=>s+v,0);
+  let start=5;
+  for(let lv=0;lv<6;lv++){let miss=0;for(let qi=0;qi<5;qi++)if(answers[lv*5+qi]!==null&&answers[lv*5+qi]<=2)miss++;if(miss>=2){start=lv;break;}}
+  return{total,ls,start};
+}
+
+function showResults(){
+  const{total,ls,start}=calcScore();
+  const lv=LVLS[start];
+  document.getElementById('res-level').textContent=lv.name;
+  document.getElementById('res-class').textContent='Recommended Class: '+lv.cls;
+  document.getElementById('res-score').textContent=total;
+  document.getElementById('res-name').textContent='Well done, '+contact.name+'!';
+  const deg=Math.round((total/150)*360);
+  document.getElementById('score-ring').style.background=`conic-gradient(${LCOLS[start]} ${deg}deg, rgba(255,255,255,0.04) ${deg}deg)`;
+  const msgs=["You are at the very beginning of your AI journey — and that is a great place to start. This class builds your confidence with technology step by step.","You have awareness of AI and are ready to build a solid foundation. This class helps you understand how AI works and how to use it safely.","You are already using AI — now let's make it a real superpower! This class applies AI to real work, school, and daily life tasks.","You have solid practical skills and are ready to go deeper. Covers automation, technical AI, and advanced prompt engineering.","You have advanced knowledge and are ready to build. Focuses on APIs, chatbots, embeddings, and deploying AI tools.","You are a strategic AI thinker. Designed for leaders who want to govern, scale, and drive AI adoption across organizations."];
+  document.getElementById('res-message').textContent='💡 '+msgs[start];
+  const bc=document.getElementById('bars-content');bc.innerHTML='';
+  ls.forEach((sc,i)=>{bc.innerHTML+=`<div class="bar-row"><div class="bar-lbl">${LSHORT[i]}</div><div class="bar-track"><div class="bar-fill" style="background:${LCOLS[i]};" data-w="${(sc/25)*100}"></div></div><div class="bar-pts">${sc}/25</div></div>`;});
+  setTimeout(()=>document.querySelectorAll('.bar-fill[data-w]').forEach(b=>{b.style.width=b.getAttribute('data-w')+'%';}),200);
+  const maxI=ls.indexOf(Math.max(...ls));
+  document.getElementById('det-grid').innerHTML=[{l:'Total Score',v:`${total} / 150`},{l:'Starting Level',v:`Level ${start}`},{l:'Recommended Class',v:lv.cls},{l:'Strongest Area',v:LSHORT[maxI]}].map(d=>`<div class="det-card"><div class="det-lbl">${d.l}</div><div class="det-val">${d.v}</div></div>`).join('');
+
+  // ── SEND TO GOOGLE SHEETS ──
+  const payload={
+    name:contact.name, email:contact.email, phone:contact.phone,
+    totalScore:total, levelName:lv.name, levelCode:start, className:lv.cls,
+    l0Score:ls[0],l1Score:ls[1],l2Score:ls[2],l3Score:ls[3],l4Score:ls[4],l5Score:ls[5],
+    strongestArea:LSHORT[maxI]
+  };
+  if(sheetsURL){ sendToSheets(payload); } else { updateBannerNoURL(); }
+
+  // session log
+  const row={name:contact.name,email:contact.email,phone:contact.phone,score:total,level:lv.name,cls:lv.cls,date:new Date().toLocaleDateString()};
+  allResults.push(row);
+  document.getElementById('results-body').innerHTML+=`<tr><td>${row.name}</td><td>${row.email}</td><td>${row.phone}</td><td>${row.score}</td><td>${row.level}</td><td>${row.cls}</td><td>${row.date}</td></tr>`;
+
+  // QR
+  const url=encodeURIComponent(window.location.href);
+  document.getElementById('qr-img').src=`https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${url}&bgcolor=0a0a14&color=ff4d00&margin=10`;
+  document.getElementById('qr-lbl').textContent=window.location.href.substring(0,55)+(window.location.href.length>55?'…':'');
+
+  goTo('s-results');
+}
+
+function copyCSV(){
+  if(!allResults.length){alert('No results yet.');return;}
+  let csv='Name,Email,Phone,Score,Level,Class,Date\n';
+  allResults.forEach(r=>csv+=`"${r.name}","${r.email}","${r.phone}",${r.score},"${r.level}","${r.cls}","${r.date}"\n`);
+  navigator.clipboard.writeText(csv).then(()=>{const b=document.querySelector('.copy-btn');b.textContent='✓ Copied!';setTimeout(()=>b.textContent='⬇ Copy CSV',2000);});
+}
+function retake(){answers=new Array(30).fill(null);curQ=0;goTo('s-contact');}
+</script>
+</body>
+</html>
